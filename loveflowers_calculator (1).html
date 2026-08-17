@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoveFlowers — Калькулятор рассрочки</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #fff1f7, #f7e8ff);
+    color: #2d2230;
+    padding: 20px;
+  }
+  .card {
+    width: 100%;
+    max-width: 430px;
+    background: white;
+    border-radius: 24px;
+    padding: 30px;
+    box-shadow: 0 15px 45px rgba(80, 40, 80, .15);
+  }
+  .logo {
+    text-align: center;
+    font-size: 30px;
+    font-weight: 800;
+    color: #c83f82;
+    margin-bottom: 5px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #806b79;
+    margin-bottom: 28px;
+  }
+  label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 9px;
+  }
+  .input-wrap {
+    position: relative;
+  }
+  input {
+    width: 100%;
+    padding: 16px 55px 16px 16px;
+    border: 2px solid #eadce5;
+    border-radius: 14px;
+    font-size: 20px;
+    outline: none;
+  }
+  input:focus { border-color: #c83f82; }
+  .currency {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8d7b86;
+    font-weight: 700;
+  }
+  button {
+    width: 100%;
+    margin-top: 18px;
+    padding: 16px;
+    border: 0;
+    border-radius: 14px;
+    background: #c83f82;
+    color: white;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  button:hover { opacity: .92; }
+  .result {
+    display: none;
+    margin-top: 24px;
+    padding: 22px;
+    border-radius: 18px;
+    background: #fff4f9;
+    border: 1px solid #f1d6e3;
+  }
+  .result-title {
+    color: #806b79;
+    font-size: 14px;
+    margin-bottom: 5px;
+  }
+  .price {
+    font-size: 32px;
+    font-weight: 900;
+    color: #c83f82;
+  }
+  .details {
+    margin-top: 14px;
+    color: #665561;
+    line-height: 1.7;
+  }
+  .error {
+    color: #c62828;
+    margin-top: 10px;
+    display: none;
+  }
+  .formula {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 13px;
+    color: #95828d;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">🌸 LoveFlowers</div>
+  <div class="subtitle">Калькулятор рассрочки</div>
+
+  <label for="price">Стоимость товара</label>
+  <div class="input-wrap">
+    <input id="price" type="text" inputmode="decimal" placeholder="10 000" autocomplete="off">
+    <span class="currency">тг</span>
+  </div>
+
+  <div class="error" id="error">Введите корректную сумму.</div>
+
+  <button onclick="calculate()">Рассчитать рассрочку</button>
+
+  <div class="result" id="result">
+    <div class="result-title">Стоимость товара</div>
+    <div id="original" style="font-size:18px;font-weight:700;"></div>
+
+    <div class="details">
+      Фиксированный процент: <b>18%</b><br>
+      Расчёт: <b>стоимость ÷ 0,82</b>
+    </div>
+
+    <div style="margin-top:18px;">
+      <div class="result-title">К оплате в рассрочку</div>
+      <div class="price" id="total"></div>
+    </div>
+  </div>
+
+  <div class="formula">Срок рассрочки не учитывается • 18% фиксировано</div>
+</div>
+
+<script>
+function parsePrice(value) {
+  let cleaned = value
+    .replace(/\s/g, '')
+    .replace(/тг/gi, '')
+    .replace(',', '.');
+  return Number(cleaned);
+}
+
+function formatTenge(value) {
+  return new Intl.NumberFormat('ru-RU', {
+    maximumFractionDigits: 0
+  }).format(Math.round(value)) + ' тг';
+}
+
+function calculate() {
+  const input = document.getElementById('price');
+  const error = document.getElementById('error');
+  const result = document.getElementById('result');
+
+  const price = parsePrice(input.value);
+
+  if (!Number.isFinite(price) || price <= 0) {
+    error.style.display = 'block';
+    result.style.display = 'none';
+    return;
+  }
+
+  error.style.display = 'none';
+
+  // 18% фиксировано: чтобы после вычета 18% оставалась исходная цена,
+  // цена рассрочки = исходная цена / 0.82.
+  const total = price / 0.82;
+
+  document.getElementById('original').textContent = formatTenge(price);
+  document.getElementById('total').textContent = formatTenge(total);
+  result.style.display = 'block';
+}
+
+document.getElementById('price').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') calculate();
+});
+</script>
+
+</body>
+</html>
