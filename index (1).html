@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<meta name="description" content="Проверка возможности возврата ГБ Tele2 / Altel">
+<title>Tele2 / Altel — Проверка возврата ГБ</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+  font-family:Arial,sans-serif;background:linear-gradient(135deg,#0f172a,#1e293b);
+  color:#f8fafc;padding:20px
+}
+.card{
+  width:100%;max-width:420px;background:#1e293b;border:1px solid #334155;
+  border-radius:24px;padding:30px;box-shadow:0 20px 25px -5px rgba(0,0,0,.5)
+}
+.logo{text-align:center;font-size:26px;font-weight:800;color:#38bdf8;margin-bottom:4px}
+.subtitle{text-align:center;color:#94a3b8;font-size:14px;margin-bottom:24px}
+label{display:block;font-weight:700;margin-bottom:8px;font-size:14px}
+.input-wrap{position:relative;margin-bottom:16px}
+input{
+  width:100%;padding:14px 55px 14px 14px;border:2px solid #334155;border-radius:12px;
+  font-size:18px;background:#0f172a;color:#fff;outline:none
+}
+input:focus{border-color:#38bdf8}
+.unit{
+  position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  color:#94a3b8;font-weight:700
+}
+button{
+  width:100%;margin-top:8px;padding:16px;border:0;border-radius:12px;
+  background:#38bdf8;color:#0f172a;font-size:18px;font-weight:800;cursor:pointer
+}
+button:hover{background:#7dd3fc}
+.error{color:#f87171;margin-bottom:12px;display:none;font-size:14px}
+.result{
+  display:none;margin-top:24px;padding:20px;border-radius:16px;
+  background:#0f172a;border:1px solid #334155
+}
+.row{display:flex;justify-content:space-between;gap:15px;margin-bottom:12px;font-size:15px}
+.row-title{color:#94a3b8}
+.row-val{font-weight:700;text-align:right}
+.status-badge{
+  margin-top:16px;padding:14px;border-radius:12px;text-align:center;
+  font-weight:800;font-size:16px
+}
+.status-yes{background:#064e3b;color:#6ee7b7;border:1px solid #047857}
+.status-no{background:#7f1d1d;color:#fca5a5;border:1px solid #b91c1c}
+@media(max-width:480px){
+  .card{padding:22px;border-radius:20px}
+  .logo{font-size:23px}
+  .row{font-size:14px}
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">⚡ Tele2 / Altel</div>
+  <div class="subtitle">Расчёт порога возврата средств</div>
+
+  <label for="totalGb">Сколько начислено</label>
+  <div class="input-wrap">
+    <input id="totalGb" type="text" inputmode="decimal" placeholder="10" autocomplete="off">
+    <span class="unit">ГБ</span>
+  </div>
+
+  <label for="spentMb">Сколько потрачено</label>
+  <div class="input-wrap">
+    <input id="spentMb" type="text" inputmode="decimal" placeholder="300" autocomplete="off">
+    <span class="unit">МБ</span>
+  </div>
+
+  <div class="error" id="error">Заполните оба поля корректными числами.</div>
+
+  <button type="button" onclick="calculate()">Проверить возврат</button>
+
+  <div class="result" id="result">
+    <div class="row">
+      <span class="row-title">Потрачено в процентах:</span>
+      <span class="row-val" id="spentPercent"></span>
+    </div>
+
+    <div class="row">
+      <span class="row-title">Макс. допустимый расход (5%):</span>
+      <span class="row-val" id="limitMb" style="color:#94a3b8;"></span>
+    </div>
+
+    <div id="refundStatus" class="status-badge"></div>
+  </div>
+</div>
+
+<script>
+function parseValue(val) {
+  if (!val) return NaN;
+  const cleaned = val.replace(/\s/g, '').replace(',', '.');
+  return Number(cleaned);
+}
+
+function calculate() {
+  const totalGbInput = document.getElementById('totalGb');
+  const spentMbInput = document.getElementById('spentMb');
+  const error = document.getElementById('error');
+  const result = document.getElementById('result');
+
+  const totalGb = parseValue(totalGbInput.value);
+  const spentMb = parseValue(spentMbInput.value);
+
+  if (
+    !Number.isFinite(totalGb) ||
+    totalGb <= 0 ||
+    !Number.isFinite(spentMb) ||
+    spentMb < 0
+  ) {
+    error.style.display = 'block';
+    result.style.display = 'none';
+    return;
+  }
+
+  error.style.display = 'none';
+
+  // 1 ГБ = 1024 МБ
+  const totalMb = totalGb * 1024;
+
+  // Процент израсходованного трафика
+  const spentPercent = (spentMb / totalMb) * 100;
+
+  // Максимально допустимый расход — 5%
+  const limitMb = totalMb * 0.05;
+
+  document.getElementById('spentPercent').textContent =
+    spentPercent.toFixed(2) + '%';
+
+  document.getElementById('limitMb').textContent =
+    Math.round(limitMb) + ' МБ';
+
+  const statusEl = document.getElementById('refundStatus');
+
+  if (spentPercent <= 5) {
+    statusEl.className = 'status-badge status-yes';
+    statusEl.textContent = 'ДА — Возврат возможен';
+  } else {
+    statusEl.className = 'status-badge status-no';
+    statusEl.textContent = 'НЕТ — Возврат невозможен';
+  }
+
+  result.style.display = 'block';
+}
+
+document.querySelectorAll('input').forEach(input => {
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter') calculate();
+  });
+});
+</script>
+
+</body>
+</html>
